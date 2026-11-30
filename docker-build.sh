@@ -29,7 +29,7 @@ set -eu
 # including, the first non-comment line) as help text.
 usage() { sed -n '2,/^[^#]/p' "$0" | sed '/^[^#]/d; s/^#\{1,\} \{0,1\}//; s/^#$//'; }
 
-IMAGE="${NEXTOR_IMAGE:-ghcr.io/konamiman/nextor-dev:3.0.0}"
+IMAGE="${NEXTOR_IMAGE:-ghcr.io/konamiman/nextor-dev:3.0.1}"
 makeargs=
 
 while [ $# -gt 0 ]; do

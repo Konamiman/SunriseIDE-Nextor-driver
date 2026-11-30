@@ -1,6 +1,6 @@
 	; Driver for the sunrise IDE interface for Nextor
 	;
-    ; Version 0.1.8
+    ; Version 0.1.9
     ; By Konamiman
 	; By Piter Punk
 	; By FRS
@@ -38,7 +38,7 @@ TEMP_WORK equ 0C400h
 
 VER_MAIN	equ	0
 VER_SEC		equ	1
-VER_REV		equ	8
+VER_REV		equ	9
 
 
 ;Miscellaneous configuration

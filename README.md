@@ -99,14 +99,14 @@ The [`nextor-dev`](https://github.com/Konamiman/Nextor/pkgs/container/nextor-dev
 
 Images built after [Nextor PR #286](https://github.com/Konamiman/Nextor/pull/286) ship a single kernel base file, which doesn't use undocumented Z80 instructions. Older images (up to and including `3.0.0-r2`) ship two: a default one that does use them, and a `kernel_base.NO_UNDOC.dat` one that doesn't. `docker-build.sh` uses the `.NO_UNDOC` base file whenever the image has one, so the ROMs are free of undocumented instructions with either kind of image. Run `./docker-build.sh --help` for the details.
 
-The image tag used by default is the kernel version this driver is built for (`3.0.0`); override it with `--image <ref>` or the `NEXTOR_IMAGE` environment variable. Note that the image's `latest` tag tracks stable kernel releases only, so it is not what you want while the driver targets a prerelease.
+The image tag used by default is the kernel version this driver is built for (`3.0.1`); override it with `--image <ref>` or the `NEXTOR_IMAGE` environment variable. Note that the image's `latest` tag tracks stable kernel releases only, so it is not what you want while the driver targets a prerelease.
 
 ### Building with a local toolchain
 
 The build needs a Nextor kernel base file, supplied via `NEXTOR_BASE`:
 
 ```sh
-NEXTOR_BASE=/path/to/Nextor-3.0.0.base.dat make
+NEXTOR_BASE=/path/to/Nextor-3.0.1.base.dat make
 ```
 
 That produces all four ROM variants in `bin/` (the version in their names comes from the SDK, not from the base filename).
