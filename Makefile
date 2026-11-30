@@ -92,10 +92,37 @@ N80_FLAGS := --no-string-escapes --no-show-banner --verbosity 0 \
              --include-directory $(NEXTOR_SDK)
 
 
+### Kernel base tracking #####################################################
+
+# The ROM names don't identify the kernel base they were built with, and the
+# base file's mtime can't be trusted either (one copied out of a Docker image
+# may well be older than an existing ROM). So record the base's path and
+# checksum in a stamp file that the ROM targets depend on: pointing
+# NEXTOR_BASE at a different file, or replacing the file's contents, then
+# forces the ROMs to be recombined instead of leaving stale ones in bin/.
+# (cksum rather than md5sum/sha*sum because it's POSIX, hence always there.)
+ifneq ($(strip $(NEXTOR_BASE)),)
+_BASE_ID := $(NEXTOR_BASE) $(wordlist 1,2,$(shell cksum < '$(NEXTOR_BASE)'))
+endif
+_BASE_STAMP := $(TMP)/.base-id
+
+# Rewrite the stamp only when the id actually changes, so its mtime (and hence
+# the rebuild) is triggered only on a real change. FORCE makes the recipe run
+# every build to perform the check.
+$(_BASE_STAMP): FORCE | $(TMP)
+	@printf '%s\n' '$(_BASE_ID)' | cmp -s - $@ || printf '%s\n' '$(_BASE_ID)' > $@
+
+
 ### Default target ###########################################################
 
-.PHONY: all clean clean-bin distclean
+# Set explicitly: the base stamp rule above is the first target in the file,
+# so without this `make` with no arguments would build only the stamp.
+.DEFAULT_GOAL := all
+
+.PHONY: all clean clean-bin distclean FORCE
 all: $(ROM_REGULAR) $(ROM_MASTERONLY) $(ROM_BLUEMSX) $(ROM_MASTERONLY_BLUEMSX)
+
+FORCE:
 
 # Order-only prereqs for outputs that live in the build directories:
 # ensure the directory exists without making its mtime affect rebuild
@@ -130,10 +157,10 @@ $(TMP)/chgbnk.bin: chgbnk.asm | $(TMP)
 
 ### ROM combination via mknexrom (final outputs) #############################
 
-$(ROM_REGULAR): $(TMP)/driver.bin $(TMP)/chgbnk.bin | $(BIN)
+$(ROM_REGULAR): $(TMP)/driver.bin $(TMP)/chgbnk.bin $(_BASE_STAMP) | $(BIN)
 	$(MKNEXROM) $(NEXTOR_BASE) $@ /d:$(TMP)/driver.bin /m:$(TMP)/chgbnk.bin
 
-$(ROM_MASTERONLY): $(TMP)/driver.masteronly.bin $(TMP)/chgbnk.bin | $(BIN)
+$(ROM_MASTERONLY): $(TMP)/driver.masteronly.bin $(TMP)/chgbnk.bin $(_BASE_STAMP) | $(BIN)
 	$(MKNEXROM) $(NEXTOR_BASE) $@ /d:$(TMP)/driver.masteronly.bin /m:$(TMP)/chgbnk.bin
 
 # The blueMSX-targeted ROMs need a 256-byte zero block prepended to the
@@ -142,12 +169,12 @@ $(ROM_MASTERONLY): $(TMP)/driver.masteronly.bin $(TMP)/chgbnk.bin | $(BIN)
 $(TMP)/256.bytes: | $(TMP)
 	dd if=/dev/zero of=$@ bs=1 count=256
 
-$(ROM_BLUEMSX): $(TMP)/driver-bluemsx.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes | $(BIN)
+$(ROM_BLUEMSX): $(TMP)/driver-bluemsx.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes $(_BASE_STAMP) | $(BIN)
 	cat $(TMP)/256.bytes $(TMP)/driver-bluemsx.bin > $(TMP)/_driver-bluemsx.padded.bin
 	$(MKNEXROM) $(NEXTOR_BASE) $@ /d:$(TMP)/_driver-bluemsx.padded.bin /m:$(TMP)/chgbnk.bin
 	rm -f $(TMP)/_driver-bluemsx.padded.bin
 
-$(ROM_MASTERONLY_BLUEMSX): $(TMP)/driver-bluemsx.masteronly.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes | $(BIN)
+$(ROM_MASTERONLY_BLUEMSX): $(TMP)/driver-bluemsx.masteronly.bin $(TMP)/chgbnk.bin $(TMP)/256.bytes $(_BASE_STAMP) | $(BIN)
 	cat $(TMP)/256.bytes $(TMP)/driver-bluemsx.masteronly.bin > $(TMP)/_driver-bluemsx-masteronly.padded.bin
 	$(MKNEXROM) $(NEXTOR_BASE) $@ /d:$(TMP)/_driver-bluemsx-masteronly.padded.bin /m:$(TMP)/chgbnk.bin
 	rm -f $(TMP)/_driver-bluemsx-masteronly.padded.bin
